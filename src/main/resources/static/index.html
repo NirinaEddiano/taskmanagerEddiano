@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestionnaire de Tâches</title>
+    <style>
+        /* Styles généraux (Body, Nav, Container, Titres) */
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+            line-height: 1.6;
+        }
+        nav {
+            background-color: #333;
+            padding: 10px;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin: 0 15px;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 8px 12px;
+            border-radius: 4px;
+            transition: background-color 0.3s ease;
+        }
+        nav a:hover, nav a.active {
+            background-color: #007bff;
+            color: #fff;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 30px auto;
+            padding: 25px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.2em;
+        }
+        h2 {
+            color: #0056b3;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 8px;
+            margin-top: 0;
+            margin-bottom: 20px;
+        }
+
+        /* Gestion Affichage Sections */
+        .content-section {
+            display: none;
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        .content-section.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Formulaire */
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-width: 500px;
+            margin-bottom: 20px;
+        }
+        form label {
+           font-weight: bold;
+           margin-bottom: -10px;
+           color: #555;
+        }
+        form label.checkbox-label {
+           display: flex;
+           align-items: center;
+           gap: 8px;
+           font-weight: normal;
+        }
+        input[type="text"],
+        input[type="date"],
+        button {
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        input[type="checkbox"] {
+           width: 18px;
+           height: 18px;
+           accent-color: #007bff;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            cursor: pointer;
+            border: none;
+            transition: background-color 0.3s ease, transform 0.1s ease;
+            font-weight: bold;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:active {
+           transform: scale(0.98);
+        }
+        #cancelButton, #searchForm button[type="button"] {
+            background-color: #6c757d;
+        }
+        #cancelButton:hover, #searchForm button[type="button"]:hover {
+            background-color: #5a6268;
+        }
+
+        /* Validation */
+        #formErrorSummary {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            padding: 10px 15px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            display: none;
+            font-size: 0.9em;
+        }
+        .error-message {
+            color: #dc3545;
+            font-size: 0.85em;
+            display: none;
+            margin-top: -10px;
+            margin-left: 5px;
+            font-weight: bold;
+        }
+        input.invalid {
+           border-color: #dc3545;
+           background-color: #fff0f1;
+        }
+
+        /* Table */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            box-shadow: 0 1px 5px rgba(0,0,0,0.1);
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        th, td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+            text-align: left;
+            vertical-align: middle;
+        }
+        th {
+            background-color: #007bff;
+            color: white;
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 0.9em;
+            letter-spacing: 0.5px;
+        }
+        tbody tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+        tbody tr:hover {
+            background-color: #e9ecef;
+        }
+        td.actions {
+            text-align: center;
+            white-space: nowrap;
+        }
+        .actions button {
+            margin: 0 3px;
+            padding: 6px 10px;
+            font-size: 0.85em;
+            border-radius: 3px;
+        }
+        .actions button.edit { background-color: #ffc107; color: #333;}
+        .actions button.edit:hover { background-color: #e0a800; }
+        .actions button.delete { background-color: #dc3545; }
+        .actions button.delete:hover { background-color: #c82333; }
+
+        /* Filtres */
+        .filter-controls {
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+        }
+        .filter-controls span {
+            font-weight: bold;
+            color: #555;
+        }
+        .filter-controls button {
+            background-color: #6c757d;
+            padding: 8px 12px;
+        }
+        .filter-controls button:hover {
+            background-color: #5a6268;
+        }
+        .filter-controls button.active {
+             background-color: #0056b3;
+             font-weight: bold;
+         }
+        #listInfo {
+            font-style: italic;
+            color: #666;
+            margin-bottom: 15px;
+            font-size: 0.9em;
+        }
+
+        /* Recherche */
+        #search form {
+            flex-direction: row;
+            align-items: center;
+            gap: 15px;
+            max-width: none;
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            flex-wrap: wrap;
+        }
+         #search form label {
+             margin-bottom: 0;
+         }
+         #search form input[type="date"] {
+             flex-grow: 1;
+             min-width: 150px;
+         }
+          #search form button {
+             flex-shrink: 0;
+         }
+         #searchResultInfo {
+             margin-top: 15px;
+             font-style: italic;
+             color: #dc3545;
+         }
+         #searchResultsTable {
+             margin-top: 20px;
+         }
+
+        /* Stats */
+        #statsChart {
+            max-width: 450px;
+            margin: 30px auto;
+        }
+         #statsText {
+             text-align: center;
+             margin-top: -10px;
+             margin-bottom: 20px;
+             font-weight: bold;
+             color: #333;
+         }
+
+        /* Téléchargement */
+        #download button {
+            background-color: #17a2b8;
+            display: block;
+            margin: 0 auto;
+            max-width: 250px;
+        }
+        #download button:hover {
+            background-color: #138496;
+        }
+        #download p {
+            text-align: center;
+            margin-bottom: 15px;
+            color: #555;
+        }
+    </style>
+    <script src="chart.min.js"></script>
+</head>
+<body>
+    <nav id="mainNav">
+        <a href="#" data-target="taskList" class="active">Liste des Tâches</a>
+        <a href="#" data-target="addTask">Ajouter Tâche</a>
+        <a href="#" data-target="stats">Statistiques</a>
+        <a href="#" data-target="search">Recherche</a>
+        <a href="#" data-target="download">Télécharger PDF</a>
+    </nav>
+
+    <div class="container">
+        <h1>Gestionnaire de Tâches</h1>
+
+        <!-- Section Ajouter Tâche -->
+        <section id="addTask" class="content-section">
+            <h2>Ajouter / Modifier une tâche</h2>
+            <div id="formErrorSummary"></div>
+            <form id="taskForm">
+                <input type="hidden" id="taskId">
+                <label for="title">Titre*</label>
+                <input type="text" id="title" placeholder="Que faut-il faire ?">
+                <span id="titleError" class="error-message">Le titre est requis.</span>
+                <label for="description">Description</label>
+                <input type="text" id="description" placeholder="Détails supplémentaires (optionnel)">
+                <label for="date">Date d'échéance*</label>
+                <input type="date" id="date">
+                <span id="dateError" class="error-message">La date est requise.</span>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="completed"> Terminée
+                </label>
+                <button type="submit" id="submitButton">Ajouter la Tâche</button>
+                <button type="button" id="cancelButton" onclick="resetFormAndShowList()" style="display: none;">Annuler</button>
+            </form>
+        </section>
+
+        <!-- Section Liste des Tâches -->
+        <section id="taskList" class="content-section active">
+            <h2>Liste des tâches</h2>
+            <div id="listInfo">Affichage de toutes les tâches.</div>
+            <div class="filter-controls">
+                <span>Filtrer par statut :</span>
+                <button id="filterAll" class="active" onclick="filterTasks('all')">Toutes</button>
+                <button id="filterCompleted" onclick="filterTasks('completed')">Terminées</button>
+                <button id="filterPending" onclick="filterTasks('pending')">En attente</button>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Titre</th>
+                        <th>Description</th>
+                        <th>Date</th>
+                        <th>Statut</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="taskListBody">
+                    <tr><td colspan="6" style="text-align:center;">Chargement...</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- Section Statistiques -->
+        <section id="stats" class="content-section">
+            <h2>Statistiques</h2>
+            <canvas id="statsChart"></canvas>
+            <p id="statsText">Chargement des statistiques...</p>
+        </section>
+
+        <!-- Section Recherche -->
+        <section id="search" class="content-section">
+            <h2>Recherche par dates</h2>
+            <form id="searchForm" onsubmit="handleSearchSubmit(event)">
+                <label for="startDate">Date de début:</label>
+                <input type="date" id="startDate">
+                <label for="endDate">Date de fin:</label>
+                <input type="date" id="endDate">
+                <button type="submit">Rechercher</button>
+            </form>
+            <div id="searchResultInfo"></div>
+            <table id="searchResultsTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Titre</th>
+                        <th>Description</th>
+                        <th>Date</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+                <tbody id="searchResultsBody"></tbody>
+            </table>
+        </section>
+
+        <!-- Section Téléchargement -->
+        <section id="download" class="content-section">
+            <h2>Télécharger la liste des tâches</h2>
+            <p>Cliquez pour télécharger la liste actuellement affichée au format PDF.</p>
+            <button onclick="downloadPdf()">Télécharger PDF des Tâches Actuelles</button>
+        </section>
+    </div>
+
+    <script>
+        let currentChart;
+        let allTasks = [];
+        let currentFilter = 'all';
+        const apiUrl = '/api/tasks';
+
+        // --- DOM Elements ---
+        const taskForm = document.getElementById('taskForm');
+        const taskIdInput = document.getElementById('taskId');
+        const titleInput = document.getElementById('title');
+        const descriptionInput = document.getElementById('description');
+        const dateInput = document.getElementById('date');
+        const completedInput = document.getElementById('completed');
+        const submitButton = document.getElementById('submitButton');
+        const cancelButton = document.getElementById('cancelButton');
+        const formErrorSummary = document.getElementById('formErrorSummary');
+        const titleError = document.getElementById('titleError');
+        const dateError = document.getElementById('dateError');
+        const taskListBody = document.getElementById('taskListBody');
+        const listInfo = document.getElementById('listInfo');
+        const searchResultInfo = document.getElementById('searchResultInfo');
+        const searchResultsBody = document.getElementById('searchResultsBody');
+        const mainNav = document.getElementById('mainNav');
+        const contentSections = document.querySelectorAll('.content-section');
+
+        // --- Navigation et Affichage des Sections ---
+        function showSection(targetId) {
+            contentSections.forEach(section => section.classList.remove('active'));
+            mainNav.querySelectorAll('a').forEach(link => link.classList.remove('active'));
+
+            const targetSection = document.getElementById(targetId);
+            const targetLink = mainNav.querySelector(`a[data-target="${targetId}"]`);
+
+            if (targetSection) targetSection.classList.add('active');
+            if (targetLink) targetLink.classList.add('active');
+
+            if (targetId === 'stats') loadStats();
+            if (targetId === 'taskList' && allTasks.length > 0) renderTasks();
+        }
+
+        mainNav.addEventListener('click', function(e) {
+            if (e.target.tagName === 'A' && e.target.dataset.target) {
+                e.preventDefault();
+                showSection(e.target.dataset.target);
+            }
+        });
+
+        // --- Validation du Formulaire ---
+        function validateForm() {
+            let isValid = true;
+            let errorMessages = [];
+
+            formErrorSummary.style.display = 'none';
+            formErrorSummary.innerHTML = '';
+            titleError.style.display = 'none';
+            dateError.style.display = 'none';
+            titleInput.classList.remove('invalid');
+            dateInput.classList.remove('invalid');
+
+            if (!titleInput.value.trim()) {
+                titleError.style.display = 'block';
+                titleInput.classList.add('invalid');
+                errorMessages.push("Le titre est requis.");
+                isValid = false;
+            }
+            if (!dateInput.value) {
+                dateError.style.display = 'block';
+                dateInput.classList.add('invalid'); 
+                errorMessages.push("La date d'échéance est requise.");
+                isValid = false;
+            }
+
+            if (!isValid) {
+                formErrorSummary.innerHTML = `<strong>Veuillez corriger les erreurs suivantes :</strong><ul>${errorMessages.map(msg => `<li>${msg}</li>`).join('')}</ul>`;
+                formErrorSummary.style.display = 'block';
+                titleInput.focus();
+            }
+
+            return isValid;
+        }
+
+        // --- Logique CRUD ---
+        taskForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            if (!validateForm()) return;
+
+            const taskId = taskIdInput.value;
+            const taskData = {
+                ...(taskId && { id: parseInt(taskId, 10) }),
+                title: titleInput.value.trim(),
+                description: descriptionInput.value.trim(),
+                date: dateInput.value,
+                completed: completedInput.checked
+            };
+
+            const method = taskId ? 'PUT' : 'POST';
+            const url = taskId ? `${apiUrl}/${taskId}` : apiUrl;
+
+            fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(taskData)
+            })
+            .then(response => {
+                if (!response.ok) return response.text().then(text => { throw new Error(`Erreur ${response.status}: ${text || response.statusText}`) });
+                return method === 'POST' ? response.json() : Promise.resolve();
+            })
+            .then(() => {
+                resetFormAndShowList();
+                loadTasks(true);
+            })
+            .catch(error => {
+                console.error('Erreur sauvegarde tâche:', error);
+                formErrorSummary.innerHTML = `<strong>Erreur lors de la sauvegarde :</strong> ${error.message}`;
+                formErrorSummary.style.display = 'block';
+            });
+        });
+
+        function loadTasks(forceReload = false) {
+            if (!forceReload && allTasks.length > 0) {
+                renderTasks();
+                loadStats();
+                return;
+            }
+
+            taskListBody.innerHTML = `<tr><td colspan="6" style="text-align:center;">Chargement des tâches...</td></tr>`;
+            listInfo.textContent = "Chargement...";
+
+            fetch(apiUrl)
+                .then(response => {
+                    if (!response.ok) throw new Error(`Erreur HTTP ${response.status}`);
+                    return response.json();
+                })
+                .then(tasks => {
+                    allTasks = tasks;
+                    renderTasks();
+                    loadStats();
+                })
+                .catch(error => {
+                    console.error('Erreur chargement tâches:', error);
+                    taskListBody.innerHTML = `<tr><td colspan="6" style="color: red; text-align: center;">Erreur chargement: ${error.message}</td></tr>`;
+                    listInfo.textContent = "Erreur de chargement.";
+                });
+        }
+
+        function renderTasks(tasksToRender = null) {
+            taskListBody.innerHTML = '';
+
+            let tasksToShow = tasksToRender || allTasks.filter(task => {
+                if (currentFilter === 'all') return true;
+                if (currentFilter === 'completed') return task.completed;
+                if (currentFilter === 'pending') return !task.completed;
+                return false;
+            });
+
+            listInfo.textContent = `Affichage de ${tasksToShow.length} tâche(s) (${currentFilter})`;
+
+            if (tasksToShow.length === 0) {
+                taskListBody.innerHTML = `<tr><td colspan="6" style="text-align:center;">Aucune tâche à afficher.</td></tr>`;
+                return;
+            }
+
+            tasksToShow.forEach(task => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${task.id}</td>
+                    <td>${task.title}</td>
+                    <td>${task.description || '-'}</td>
+                    <td>${task.date}</td>
+                    <td><span style="color:${task.completed ? 'green' : 'orange'}; font-weight: bold;">${task.completed ? 'Terminée' : 'En attente'}</span></td>
+                    <td class="actions">
+                        <button class="edit" onclick="editTask(${task.id})" title="Modifier Tâche ${task.id}"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-pencil-square" viewBox="0 0 16 16"><path d="M15.502 1.94a.5.5 0 0 1 0 .706L14.459 3.69l-2-2L13.502.646a.5.5 0 0 1 .707 0l1.293 1.293zm-1.75 2.456-2-2L4.939 9.21a.5.5 0 0 0-.121.196l-.805 2.414a.25.25 0 0 0 .316.316l2.414-.805a.5.5 0 0 0 .196-.12l6.813-6.814z"/><path fill-rule="evenodd" d="M1 13.5A1.5 1.5 0 0 0 2.5 15h11a1.5 1.5 0 0 0 1.5-1.5v-6a.5.5 0 0 0-1 0v6a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5H9a.5.5 0 0 0 0-1H2.5A1.5 1.5 0 0 0 1 2.5z"/></svg></button>
+                        <button class="delete" onclick="deleteTask(${task.id})" title="Supprimer Tâche ${task.id}"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash3-fill" viewBox="0 0 16 16"><path d="M11 1.5v1h3.5a.5.5 0 0 1 0 1h-.538l-.853 10.66A2 2 0 0 1 11.115 16h-6.23a2 2 0 0 1-1.994-1.84L2.038 3.5H1.5a.5.5 0 0 1 0-1H5v-1A1.5 1.5 0 0 1 6.5 0h3A1.5 1.5 0 0 1 11 1.5m-5 0v1h4v-1a.5.5 0 0 0-.5-.5h-3a.5.5 0 0 0-.5.5M4.5 5.029l.5 8.5a.5.5 0 1 0 .998-.06l-.5-8.5a.5.5 0 1 0-.998.06m6.53-.528a.5.5 0 0 0-.528.47l-.5 8.5a.5.5 0 0 0 .998.058l.5-8.5a.5.5 0 0 0-.47-.528M8 4.5a.5.5 0 0 0-.5.5v8.5a.5.5 0 0 0 1 0V5a.5.5 0 0 0-.5-.5"/></svg></button>
+                    </td>
+                `;
+                taskListBody.appendChild(tr);
+            });
+
+            document.querySelectorAll('.filter-controls button').forEach(button => {
+                button.classList.remove('active');
+            });
+            const activeButton = document.getElementById(`filter${currentFilter.charAt(0).toUpperCase() + currentFilter.slice(1)}`);
+            if (activeButton) activeButton.classList.add('active');
+        }
+
+        function filterTasks(filter) {
+            currentFilter = filter;
+            renderTasks();
+        }
+
+        function editTask(id) {
+            const task = allTasks.find(t => t.id === id);
+            if (task) {
+                taskIdInput.value = task.id;
+                titleInput.value = task.title;
+                descriptionInput.value = task.description;
+                dateInput.value = task.date;
+                completedInput.checked = task.completed;
+                submitButton.textContent = 'Modifier la Tâche';
+                cancelButton.style.display = 'inline-block';
+                formErrorSummary.style.display = 'none';
+                titleError.style.display = 'none';
+                dateError.style.display = 'none';
+                titleInput.classList.remove('invalid');
+                dateInput.classList.remove('invalid');
+                showSection('addTask');
+                titleInput.focus();
+            }
+        }
+
+        function resetFormAndShowList() {
+            taskForm.reset();
+            taskIdInput.value = '';
+            submitButton.textContent = 'Ajouter la Tâche';
+            cancelButton.style.display = 'none';
+            formErrorSummary.style.display = 'none';
+            titleError.style.display = 'none';
+            dateError.style.display = 'none';
+            titleInput.classList.remove('invalid');
+            dateInput.classList.remove('invalid');
+            showSection('taskList');
+        }
+
+        function deleteTask(id) {
+            if (!confirm(`Confirmer la suppression de la tâche ID ${id} ?`)) return;
+
+            fetch(`${apiUrl}/${id}`, { method: 'DELETE' })
+                .then(response => {
+                    if (!response.ok) throw new Error(`Erreur ${response.status}`);
+                    loadTasks(true);
+                })
+                .catch(error => {
+                    console.error('Erreur suppression tâche:', error);
+                    alert(`Impossible de supprimer: ${error.message}`);
+                });
+        }
+
+        // --- Statistiques ---
+        function loadStats() {
+            const statsText = document.getElementById('statsText');
+            if (allTasks.length === 0) {
+                statsText.textContent = "Aucune tâche chargée pour calculer les statistiques.";
+                return;
+            }
+
+            const completed = allTasks.filter(t => t.completed).length;
+            const pending = allTasks.length - completed;
+
+            statsText.textContent = `Total: ${allTasks.length} tâches ( ${completed} terminée(s) / ${pending} en attente )`;
+
+            const ctx = document.getElementById('statsChart').getContext('2d');
+            if (currentChart) currentChart.destroy();
+
+            currentChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Terminées', 'En attente'],
+                    datasets: [{
+                        data: [completed, pending],
+                        backgroundColor: ['rgba(40, 167, 69, 0.8)', 'rgba(255, 193, 7, 0.8)'],
+                        borderColor: ['rgba(40, 167, 69, 1)', 'rgba(255, 193, 7, 1)'],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    cutout: '60%',
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+        }
+
+        // --- Recherche par Dates ---
+        function handleSearchSubmit(event) {
+            event.preventDefault();
+            const start = document.getElementById('startDate').value;
+            const end = document.getElementById('endDate').value;
+            searchResultInfo.textContent = '';
+            searchResultInfo.style.display = 'none';
+            searchResultsBody.innerHTML = '';
+
+            if (!start || !end) {
+                searchResultInfo.textContent = "Veuillez sélectionner une date de début et une date de fin.";
+                searchResultInfo.style.color = 'red';
+                searchResultInfo.style.display = 'block';
+                return;
+            }
+            if (start > end) {
+                searchResultInfo.textContent = "La date de début doit être avant la date de fin.";
+                searchResultInfo.style.color = 'red';
+                searchResultInfo.style.display = 'block';
+                return;
+            }
+
+            const searchUrl = `${apiUrl}/search?start=${start}&end=${end}`;
+            searchResultInfo.textContent = 'Recherche en cours...';
+            searchResultInfo.style.color = 'blue';
+            searchResultInfo.style.display = 'block';
+
+            fetch(searchUrl)
+                .then(response => {
+                    if (!response.ok) throw new Error(`Erreur ${response.status} lors de la recherche.`);
+                    return response.json();
+                })
+                .then(foundTasks => {
+                    searchResultInfo.textContent = `Résultats : ${foundTasks.length} tâche(s) trouvée(s) entre ${start} et ${end}.`;
+                    searchResultInfo.style.color = 'green';
+                    searchResultInfo.style.display = 'block';
+
+                    if (foundTasks.length === 0) {
+                        searchResultsBody.innerHTML = `<tr><td colspan="5" style="text-align:center;">Aucune tâche trouvée.</td></tr>`;
+                    } else {
+                        foundTasks.forEach(task => {
+                            const tr = document.createElement('tr');
+                            tr.innerHTML = `
+                                <td>${task.id}</td>
+                                <td>${task.title}</td>
+                                <td>${task.description || '-'}</td>
+                                <td>${task.date}</td>
+                                <td><span style="color:${task.completed ? 'green' : 'orange'}; font-weight: bold;">${task.completed ? 'Terminée' : 'En attente'}</span></td>
+                            `;
+                            searchResultsBody.appendChild(tr);
+                        });
+                    }
+                })
+                .catch(error => {
+                    console.error('Erreur Recherche:', error);
+                    searchResultInfo.textContent = `Erreur: ${error.message}`;
+                    searchResultInfo.style.color = 'red';
+                    searchResultInfo.style.display = 'block';
+                    searchResultsBody.innerHTML = `<tr><td colspan="5" style="color: red; text-align:center;">La recherche a échoué.</td></tr>`;
+                });
+        }
+
+        // --- Téléchargement PDF ---
+        function downloadPdf() {
+            const downloadUrl = `${apiUrl}/download`;
+            const downloadButton = document.querySelector('#download button');
+            const originalButtonText = downloadButton.textContent;
+            downloadButton.textContent = 'Génération du PDF...';
+            downloadButton.disabled = true;
+
+            fetch(downloadUrl)
+                .then(response => {
+                    if (!response.ok) return response.text().then(text => { throw new Error(`Erreur ${response.status}: ${text || 'PDF non généré'}`) });
+                    if (!response.headers.get("Content-Type")?.includes("application/pdf")) throw new Error("Réponse invalide (pas PDF).");
+                    return response.blob();
+                })
+                .then(blob => {
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.style.display = 'none';
+                    a.href = url;
+                    a.download = `taches_${new Date().toISOString().slice(0,10)}.pdf`;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    a.remove();
+                })
+                .catch(error => {
+                    console.error('Erreur téléchargement PDF:', error);
+                    alert(`Impossible de télécharger: ${error.message}`);
+                })
+                .finally(() => {
+                    downloadButton.textContent = originalButtonText;
+                    downloadButton.disabled = false;
+                });
+        }
+
+        // --- Initialisation ---
+        window.onload = () => {
+            showSection('taskList');
+            loadTasks(true);
+        };
+    </script>
+</body>
+</html>
